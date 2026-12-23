@@ -20,3 +20,32 @@ jobs:
       - run: npm test
       - run: npm run test:acceptance
       - run: npm run test:reference
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EXPIM_PORT: '14173'
+      COMPOSE_PROJECT_NAME: expim-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build and verify Compose
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose config --quiet
+          docker compose up --build -d --wait --wait-timeout 120
+          base="http://127.0.0.1:$EXPIM_PORT"
+          curl -fsS "$base/" >/dev/null
+          test "$(docker compose exec -T app id -u | tr -d '\r')" != 0
+          curl -fsS "$base/api/report" | python3 -c 'import json,sys;r=json.load(sys.stdin);assert [r["totals"]["revenue"],r["totals"]["cogs"],r["totals"]["expenses"],r["totals"]["profit"],r["inventory"]["value"]]==[690000,400000,129000,161000,280000]'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: untrusted.example' "$base/api/report")" = 403
+          curl -fsS -X POST -H 'Content-Type: application/json' --data '{"date":"2026-12-08","productId":"a","quantity":1,"unitCost":50000}' "$base/api/receipts"
+          docker compose up -d --force-recreate --wait --wait-timeout 90
+          curl -fsS "$base/api/report" | python3 -c 'import json,sys;r=json.load(sys.stdin);assert [r["totals"]["profit"],r["inventory"]["quantity"],r["inventory"]["value"]]==[161000,5,330000]'
+      - name: Compose logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Remove disposable CI project
+        if: always()
+        run: docker compose down --volumes

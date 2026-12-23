@@ -1,0 +1,17 @@
+# Allowlist: keep local databases, credentials, git history and build output out.
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!src/
+!src/**
+!public/
+!public/**
+!server/
+!server/*.mjs
+!server/*.sql
+!docs/
+!docs/schema.sql
