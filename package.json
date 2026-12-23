@@ -1,0 +1,33 @@
+{
+  "name": "expim-analytics",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "demo": "npm run build && npm start",
+    "start": "node server/index.mjs",
+    "dev:api": "node server/index.mjs",
+    "dev:web": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "test:acceptance": "node --test verification/acceptance.mjs",
+    "check": "npm run build && npm test && npm run test:acceptance && npm run test:reference",
+    "test:reference": "node --test verification/fifo-reference.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.2",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}
